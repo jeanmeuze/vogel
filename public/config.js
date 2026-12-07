@@ -6,6 +6,15 @@ window.GAME_CONFIG = {
 
   physics: { gravity: 2.3, flap: 0.68, maxFall: 1.25 },
 
+  // Easy: slower, wider gaps, fewer and later predators, no chaos. Scores count half.
+  easy: {
+    baseSpeed: 0.3, speedRamp: 0.003, maxSpeed: 0.48,
+    spacing: 0.6, startGap: 0.42, minGap: 0.32, gapShrink: 0.0015,
+    featherChance: 0.95, bonusFeatherChance: 0.5,
+    predatorsFrom: 35, predatorEvery: [12, 7],
+    scoreMultiplier: 0.5,
+  },
+
   normal: {
     baseSpeed: 0.34, speedRamp: 0.005, maxSpeed: 0.58,
     spacing: 0.56, startGap: 0.36, minGap: 0.25, gapShrink: 0.002,

@@ -131,10 +131,14 @@ body.nm .pill { background: #1b0a14; color: #fff; border-color: var(--evil); }
 /* ---------- mode picker on the start screen */
 .mode-pick { pointer-events: auto; display: flex; gap: 4px; padding: 4px; border-radius: 99px; background: rgba(23,48,31,.55); }
 .mode-pick button { border: 0; border-radius: 99px; padding: 8px 13px; font-weight: 900; font-size: 15px; background: transparent; color: #fff; cursor: pointer; touch-action: manipulation; white-space: nowrap; }
+.mode-pick button.hidden { display: none; }
+.mode-pick button.on[data-pick="easy"] { background: #4aa3d8; }
 .mode-pick button.on[data-pick="normal"] { background: var(--leaf2); }
 .mode-pick button.on[data-pick="hard"] { background: #e8742a; }
 .mode-pick button.on[data-pick="nightmare"] { background: var(--evil); }
-@media (max-width: 360px) { .mode-pick button { padding: 7px 9px; font-size: 13px; } }
+@media (max-width: 400px) { .mode-pick button { padding: 7px 9px; font-size: 13px; } }
+@media (max-width: 340px) { .mode-pick button { padding: 6px 7px; font-size: 12px; } }
+.nm-badge.easy { background: #0e3550; box-shadow: 0 0 0 2px #4aa3d8, 0 0 20px rgba(74,163,216,.6); animation: none; }
 .nm-badge.hard { background: #3a1d08; box-shadow: 0 0 0 2px #e8742a, 0 0 24px rgba(232,116,42,.7); animation: none; }
 
 /* ---------- scoreboard */

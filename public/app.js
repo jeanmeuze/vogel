@@ -1,4 +1,4 @@
-/* Screens, identity, game modes (normal / hard / nightmare) and the score boards. */
+/* Screens, identity, game modes (easy / normal / hard / nightmare) and the score boards. */
 (() => {
   'use strict';
   const $ = (s) => document.querySelector(s);
@@ -9,7 +9,7 @@
   };
   const ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
   const RANDOM_NIGHTMARE = 0.25; // players without the stamp get ~1 surprise nightmare game in 4
-  const MODES = ['normal', 'hard', 'nightmare'];
+  const MODES = ['easy', 'normal', 'hard', 'nightmare'];
 
   // ------------------------------------------------------------ identity
   // The device id lives in localStorage and (set by the server) in a long-lived cookie.
@@ -20,16 +20,18 @@
   const user = {
     name: store.get('oro_name') || '',
     forced: store.get('oro_forced') === '1', // "nightmare only" stamp (decided by the server)
+    easy: store.get('oro_easy') !== '0', // easy mode available (decided by the server at registration)
     // mode the player picked on the start screen (old toggle 'oro_pref' = nightmare)
     mode: MODES.includes(store.get('oro_mode')) ? store.get('oro_mode') : store.get('oro_pref') === '1' ? 'nightmare' : 'normal',
     best: Number(store.get('oro_best') || 0),
   };
   const saveUser = () => {
-    store.set('oro_id', id); store.set('oro_name', user.name); store.set('oro_forced', user.forced ? '1' : '0');
+    store.set('oro_id', id); store.set('oro_name', user.name); store.set('oro_forced', user.forced ? '1' : '0'); store.set('oro_easy', user.easy ? '1' : '0');
     store.set('oro_mode', user.mode); store.set('oro_best', String(user.best));
   };
   function applyServerUser(u) {
-    id = u.id; user.name = u.name; user.forced = !!u.nightmare;
+    id = u.id; user.name = u.name; user.forced = !!u.nightmare; user.easy = u.easy !== false;
+    if (!user.easy && user.mode === 'easy') user.mode = 'normal';
     user.best = Math.max(Number(u.best) || 0, u.runs ? 0 : user.best);
     saveUser();
   }
@@ -66,13 +68,13 @@
   async function sync() {
     try {
       const r = await api('/api/me?id=' + encodeURIComponent(id));
-      const wasForced = user.forced;
+      const was = [user.forced, user.easy];
       applyServerUser(r.user);
-      if (wasForced !== user.forced && OG.game.state === 'ready') newRun();
+      if ((was[0] !== user.forced || was[1] !== user.easy) && OG.game.state === 'ready') newRun();
       else renderToggle();
     } catch (e) {
       if (e.status === 404) { // removed by the admin: start over with a new name
-        user.name = ''; user.forced = false; user.mode = 'normal'; user.best = 0; saveUser();
+        user.name = ''; user.forced = false; user.easy = true; user.mode = 'normal'; user.best = 0; saveUser();
         store.del('oro_name');
         if (current !== 'game' || OG.game.state !== 'playing') show('welcome');
       }
@@ -106,9 +108,11 @@
     $('#boardBtn').style.visibility = playing ? 'hidden' : 'visible';
     // players with the nightmare-only stamp get no choice (and no explanation)
     $('#modePick').classList.toggle('hidden', user.forced);
+    $('#modePick [data-pick="easy"]').classList.toggle('hidden', !user.easy);
     document.querySelectorAll('#modePick [data-pick]').forEach((b) => b.classList.toggle('on', b.dataset.pick === runMode));
     $('#readyMode').innerHTML = runMode === 'nightmare' ? '<span class="nm-badge">😈 NIGHTMARE' + (surprise ? ' 🎲' : '') + '</span>'
-      : runMode === 'hard' ? '<span class="nm-badge hard">🔥 HARD</span>' : '';
+      : runMode === 'hard' ? '<span class="nm-badge hard">🔥 HARD</span>'
+      : runMode === 'easy' ? '<span class="nm-badge easy">🐣 EASY</span>' : '';
     $('#bestScore').textContent = user.best;
     document.body.classList.toggle('nm', current === 'game' && runMode === 'nightmare');
   }
@@ -126,7 +130,7 @@
   modePick.addEventListener('click', (e) => {
     e.stopPropagation();
     const b = e.target.closest('[data-pick]');
-    if (!b || OG.game.state !== 'ready' || user.forced) return;
+    if (!b || OG.game.state !== 'ready' || user.forced || (b.dataset.pick === 'easy' && !user.easy)) return;
     user.mode = b.dataset.pick; saveUser();
     surprise = false; runMode = user.mode;
     OG.game.reset(runMode);
@@ -158,7 +162,7 @@
 
   // ------------------------------------------------------------ score boards
   const boardState = { mode: 'all', view: 'best', data: null };
-  const MODE_ICON = { hard: ' 🔥', nightmare: ' 😈' };
+  const MODE_ICON = { easy: ' 🐣', hard: ' 🔥', nightmare: ' 😈' };
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const MEDALS = ['🥇', '🥈', '🥉'];
 

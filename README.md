@@ -7,8 +7,8 @@ A mobile-first one-thumb flyer game for a costume party. Guests scan a QR code o
 ## How it plays
 
 - Tap to flap. Fly between trees and hanging vines (some carry a woven oropendola nest), and catch feathers.
-- Three modes: **normal**, **🔥 hard** and **😈 nightmare**. Players pick one with the buttons on the start screen; a plain tap starts in the mode shown.
-- Score = feathers + trees passed, ×1.5 in hard and ×2 in nightmare. Every attempt is stored in the database, with its mode and cause of death.
+- Four modes: **🐣 easy**, **normal**, **🔥 hard** and **😈 nightmare**. Players pick one with the buttons on the start screen; a plain tap starts in the mode shown.
+- Score = feathers + trees passed, ×0.5 in easy, ×1.5 in hard and ×2 in nightmare. Every attempt is stored in the database, with its mode and cause of death.
 - 🏆 **Score boards** (button top-right and after each run), visible to everyone: *All games* and *😈 Nightmare*, each with **best per player** and **top 10 ever**, plus *🔥 Hard* and *💀 Causes* (top 10 causes of death).
 - **Progressive hints** within a run. The times are in `public/config.js` → `hints`:
   | after | hint |
@@ -24,8 +24,8 @@ A mobile-first one-thumb flyer game for a costume party. Guests scan a QR code o
 
 ## Nightmare mode 😈
 
-- **On a player's first visit** they enter a name. The server rolls the dice once: **1 in 4** new players get the **"nightmare only"** stamp. They are not told; their game is simply always nightmare and they get no toggle.
-- Everyone else picks normal / hard / nightmare before each game. When the picked mode is not nightmare, each game still has a **1 in 4** chance of being a surprise nightmare game (shown as 😈 NIGHTMARE 🎲; the player can still switch).
+- **On a player's first visit** they enter a name. The server rolls the dice once: **1 in 4** new players get the **"nightmare only"** stamp. They are not told; their game is simply always nightmare and they get no toggle. The admin can switch this off (see Admin): then no new player gets the stamp.
+- Everyone else picks easy / normal / hard / nightmare before each game. When the picked mode is not nightmare, each game still has a **1 in 4** chance of being a surprise nightmare game (shown as 😈 NIGHTMARE 🎲; the player can still switch).
 - The player is remembered per device: an id in `localStorage` plus a long-lived cookie, so either one is enough to recognise the device.
 
 Nightmare mode is faster, has narrower gaps and predators from 5 s onward. It also gets a **random mix of chaos every run**, which gets more frequent and more intense the longer you survive:
@@ -46,6 +46,10 @@ Nightmare mode is faster, has narrower gaps and predators from 5 s onward. It al
 
 Each nightmare run also gets **1–3 random permanent curses**: heavy wings, dancing trees, headwind, narrow gaps, fog, shy feathers, or rush.
 
+## Easy mode 🐣
+
+Slower, wider gaps, predators only from 35 s and less often, harpies dive slower, snakes and jaguars reach halfway at most (as in normal), and no chaos events or curses. Scores count half (×0.5). Tune it in `public/config.js` → `easy`. The admin can switch easy off for new players (see Admin).
+
 ## Hard mode 🔥
 
 Hard has every crazy nightmare element (all events, silent traps and curses), but milder, shorter, with more warning and further apart: the first event comes after ~7 s and then every 12 → 6 s (nightmare: 6 → 2.2 s), at most 1 curse, and predators from 12 s. Tune it in `public/config.js` → `hard` (`chaos` holds the duration/power/warning/count multipliers).
@@ -54,6 +58,10 @@ Hard has every crazy nightmare element (all events, silent traps and curses), bu
 
 `/admin` (not linked anywhere). **On the first visit you choose the admin password**; it is stored as a scrypt hash in the database. Go there right after the first deploy so nobody else can claim it. To reset it, delete the `admin_password` row from the `settings` table.
 
+Two toggles at the top (stored in the `settings` table; they only affect players who register **afterwards**, existing players keep their stamps):
+- **😈 Nightmare only uitdelen** (default on): on = 1 new player in 4 gets the "nightmare only" stamp; off = no new player gets it.
+- **🐣 Easy off** (default off): on = new players get no easy mode (no easy button); off = new players can pick easy. Players without easy show a "geen easy" tag.
+
 The admin page lists all players with their stamp, all their attempts (mode, score, time, feathers, trees, when), and lets you toggle the "nightmare only" stamp or delete a player (with all their attempts). A deleted player's phone is asked for a name again on the next visit.
 
 ## Deploy to Vercel
@@ -61,7 +69,7 @@ The admin page lists all players with their stamp, all their attempts (mode, sco
 The project needs no build step and has one npm dependency (`@neondatabase/serverless`):
 
 - `public/`: static files (the game and `admin.html`; `cleanUrls` serves it as `/admin`)
-- `api/`: serverless functions: `register`, `me`, `score`, `leaderboard`, `admin/auth`, `admin/users`
+- `api/`: serverless functions: `register`, `me`, `score`, `leaderboard`, `admin/auth`, `admin/users`, `admin/settings`
 
 Steps:
 

@@ -74,7 +74,8 @@
   const groundY = () => H * 0.93;
   const P0 = (mode) => CFG[mode] || CFG.normal;
   const P = () => P0(g.mode);
-  const chaotic = () => g.mode !== 'normal'; // hard and nightmare get the chaos events
+  const chaotic = () => g.mode === 'hard' || g.mode === 'nightmare'; // only hard and nightmare get the chaos events
+  const mild = () => g.mode === 'normal' || g.mode === 'easy'; // predators reach halfway at most
   const CH = () => P().chaos || CFG.nightmare.chaos;
   const curse = (k) => g.curses.includes(k);
 
@@ -432,7 +433,7 @@
         if (p.t <= 0) {
           p.phase = 'dive';
           const tx = b.x + rand(-0.02, 0.06) * W, ty = b.y + b.vy * 0.25;
-          const d = Math.hypot(tx - p.x, ty - p.y) || 1, sp = H * (g.mode === 'nightmare' ? 1.3 : g.mode === 'hard' ? 1.15 : 1.05);
+          const d = Math.hypot(tx - p.x, ty - p.y) || 1, sp = H * (g.mode === 'nightmare' ? 1.3 : g.mode === 'hard' ? 1.15 : g.mode === 'easy' ? 0.9 : 1.05);
           p.vx = ((tx - p.x) / d) * sp; p.vy = ((ty - p.y) / d) * sp;
         }
       } else { p.x += p.vx * dt; p.y += p.vy * dt; if (p.x < -80 || p.y > H + 80 || p.y < -100) p.gone = true; }
@@ -440,7 +441,7 @@
     } else if (p.type === 'boa') {
       p.x -= v * dt;
       const near = p.x - b.x < H * 0.14 && p.x - b.x > -H * 0.08;
-      if (p.phase === 'idle' && near) { p.phase = 'strike'; p.target = clamp(b.y + H * 0.05, p.rest, g.mode === 'normal' ? H * 0.5 : gy - 10); } // normal: snakes reach halfway at most
+      if (p.phase === 'idle' && near) { p.phase = 'strike'; p.target = clamp(b.y + H * 0.05, p.rest, mild() ? H * 0.5 : gy - 10); } // normal/easy: snakes reach halfway at most
       if (p.phase === 'strike') { p.len += H * 2.3 * dt; if (p.len >= p.target) { p.len = p.target; p.phase = 'hold'; p.hold = 0.3; } }
       else if (p.phase === 'hold') { p.hold -= dt; if (p.hold <= 0) p.phase = 'back'; }
       else if (p.phase === 'back') { p.len = Math.max(p.rest, p.len - H * 0.8 * dt); }
@@ -463,7 +464,7 @@
       if (p.phase === 'lurk' && p.x - b.x < H * 0.3) {
         p.phase = 'leap';
         let h = Math.max(H * 0.15, gy - b.y + H * 0.04);
-        if (g.mode === 'normal') h = Math.min(h, gy - H * 0.035 - H * 0.5); // normal: jaguars reach halfway at most
+        if (mild()) h = Math.min(h, gy - H * 0.035 - H * 0.5); // normal/easy: jaguars reach halfway at most
         p.vy = -Math.sqrt(2 * 2.6 * H * h); }
       if (p.phase === 'leap') { p.vy += 2.6 * H * dt; p.y += p.vy * dt; if (p.y >= gy - H * 0.035) { p.y = gy - H * 0.035; p.phase = 'done'; } }
       if (Math.hypot(p.x - b.x, p.y - b.y) < hr + p.r) { die('jaguar'); return true; }

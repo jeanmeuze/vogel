@@ -40,6 +40,18 @@
     .login .hint { color: var(--muted); font-weight: 700; font-size: 14px; margin: 0; }
     .login input { width: 100%; text-align: center; font-size: 20px; padding: 12px; border-radius: 16px; border: 3px solid var(--leaf); margin: 12px 0 0; }
     .login .btn { margin-top: 12px; }
+    .toggles { display: grid; gap: 8px; margin-bottom: 14px; }
+    .tg { display: flex; align-items: center; gap: 12px; background: var(--card); border: 3px solid var(--leaf); border-radius: 18px; padding: 10px 12px; box-shadow: var(--shadow); cursor: pointer; }
+    .tg .txt { flex: 1; min-width: 0; }
+    .tg b { display: block; font-size: 16px; }
+    .tg small { display: block; font-size: 12px; font-weight: 700; color: var(--muted); }
+    .sw { position: relative; flex: none; width: 52px; height: 30px; border-radius: 99px; background: #c9d6c4; transition: background .15s; }
+    .sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: left .15s; }
+    .tg.on .sw { background: var(--leaf); }
+    .tg.on.evil .sw { background: var(--evil); }
+    .tg.on .sw::after { left: 25px; }
+    .tg[aria-busy="true"] { opacity: .6; }
+    .tag { font-size: 11px; font-weight: 900; color: #2a6f98; background: #e2f1fa; border-radius: 99px; padding: 1px 8px; }
     .err { color: #b23a2b; font-weight: 800; min-height: 1.2em; }
     .empty { text-align: center; color: var(--muted); font-weight: 800; padding: 30px 0; }
   </style>
@@ -64,6 +76,16 @@
       <div class="stat"><b id="sNm">0</b><span>nightmare only</span></div>
       <div class="stat"><b id="sRuns">0</b><span>pogingen</span></div>
     </div>
+    <div class="toggles">
+      <div class="tg evil" id="tgNm" role="switch" tabindex="0" aria-checked="false">
+        <div class="txt"><b>😈 Nightmare only uitdelen</b><small>Aan: 1 nieuwe speler op 4 krijgt de stempel "nightmare only". Uit: geen enkele nieuwe speler krijgt hem.</small></div>
+        <div class="sw"></div>
+      </div>
+      <div class="tg" id="tgEasy" role="switch" tabindex="0" aria-checked="false">
+        <div class="txt"><b>🐣 Easy off</b><small>Aan: nieuwe spelers krijgen geen easy modus. Uit: nieuwe spelers kunnen easy kiezen. Bestaande spelers houden wat ze hadden.</small></div>
+        <div class="sw"></div>
+      </div>
+    </div>
     <div class="bar"><input id="q" placeholder="Zoek op naam…"><button id="refresh" class="btn primary">↻</button></div>
     <div id="list" class="list"></div>
   </div>
@@ -73,7 +95,7 @@
   const $ = (s) => document.querySelector(s);
   let pw = sessionStorage.getItem('admin_pw') || '', users = [], timer, setup = false;
   const open = new Set();
-  const MODE_LABEL = { normal: 'normaal', hard: '🔥 hard', nightmare: '😈 nightmare' };
+  const MODE_LABEL = { easy: '🐣 easy', normal: 'normaal', hard: '🔥 hard', nightmare: '😈 nightmare' };
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ts = (t) => (t ? new Date(t).getTime() : 0);
   const ago = (t) => { t = ts(t); if (!t) return '–'; const s = (Date.now() - t) / 1000; return s < 60 ? 'net nu' : s < 3600 ? Math.round(s / 60) + ' min geleden' : s < 86400 ? Math.round(s / 3600) + ' u geleden' : new Date(t).toLocaleDateString('nl-BE'); };
@@ -85,7 +107,32 @@
     if (!r.ok) throw new Error('fout ' + r.status);
     return r.json();
   }
+  let toggles = null;
+  async function settings(method, body) {
+    const r = await fetch('/api/admin/settings', { method, headers: { 'x-admin-password': pw, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' });
+    if (r.status === 401) throw new Error('pw');
+    if (!r.ok) throw new Error('fout ' + r.status);
+    return r.json();
+  }
+  function renderToggles() {
+    if (!toggles) return;
+    for (const [el, on] of [['#tgNm', toggles.nightmareStamp], ['#tgEasy', toggles.easyOff]]) {
+      $(el).classList.toggle('on', on); $(el).setAttribute('aria-checked', String(on));
+    }
+  }
+  async function flip(el, key) {
+    if (!toggles || el.getAttribute('aria-busy') === 'true') return;
+    el.setAttribute('aria-busy', 'true');
+    try { toggles = await settings('PATCH', { [key]: !toggles[key] }); renderToggles(); }
+    catch (e) { if (e.message === 'pw') logout('Verkeerd wachtwoord'); else alert('Opslaan mislukt'); }
+    finally { el.removeAttribute('aria-busy'); }
+  }
+  for (const [sel, key] of [['#tgNm', 'nightmareStamp'], ['#tgEasy', 'easyOff']]) {
+    $(sel).addEventListener('click', () => flip($(sel), key));
+    $(sel).addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip($(sel), key); } });
+  }
   async function load() {
+    settings('GET').then((t) => { toggles = t; renderToggles(); }).catch(() => {});
     try { users = (await api('GET')).users; render(); }
     catch (e) { if (e.message === 'pw') logout('Verkeerd wachtwoord'); }
   }
@@ -108,14 +155,14 @@
       const bestNm = Math.max(0, ...nmRuns.map((r) => r.score)), bestHard = Math.max(0, ...hardRuns.map((r) => r.score));
       return `
       <div class="u ${u.nightmare ? 'nm' : ''} ${open.has(u.id) ? 'open' : ''}">
-        <div class="name">${u.nightmare ? '😈 ' : ''}${esc(u.name)}</div>
+        <div class="name">${u.nightmare ? '😈 ' : ''}${esc(u.name)}${u.easy === false ? ' <span class="tag">geen easy</span>' : ''}</div>
         <div class="seg" data-id="${esc(u.id)}">
           <button class="norm ${u.nightmare ? '' : 'on'}" data-nm="0">Normaal</button>
           <button class="evil ${u.nightmare ? 'on' : ''}" data-nm="1">Nightmare only</button>
         </div>
         <div class="meta">
           <button class="toggle-runs" data-runs="${esc(u.id)}">${u.runs.length} pogingen ${open.has(u.id) ? '▴' : '▾'}</button>
-          <span>${hardRuns.length} hard · ${nmRuns.length} nightmare</span><span>record ${best}</span><span>hard-record ${bestHard}</span><span>nightmare-record ${bestNm}</span>
+          <span>${byMode('easy').length} easy · ${hardRuns.length} hard · ${nmRuns.length} nightmare</span><span>record ${best}</span><span>hard-record ${bestHard}</span><span>nightmare-record ${bestNm}</span>
           <span>laatst ${ago(u.lastSeen)}</span><span>sinds ${ago(u.createdAt)}</span>
           <button class="del" data-del="${esc(u.id)}" data-name="${esc(u.name)}">schrappen</button>
         </div>

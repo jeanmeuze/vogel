@@ -10,7 +10,7 @@ module.exports = async (req, res) => {
     const u = await store.getUser(id, true);
     if (!u) return send(res, 404, { error: 'unknown' });
     setIdCookie(req, res, u.id);
-    return send(res, 200, { user: { id: u.id, name: u.name, nightmare: u.nightmare, ...(await store.userBest(u.id)) } });
+    return send(res, 200, { user: { id: u.id, name: u.name, nightmare: u.nightmare, easy: u.easy, ...(await store.userBest(u.id)) } });
   } catch (e) {
     console.error(e);
     return send(res, 500, { error: 'store' });
