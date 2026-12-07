@@ -151,6 +151,8 @@ body.nm .pill { background: #1b0a14; color: #fff; border-color: var(--evil); }
 .tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: rgba(0,0,0,.08); margin-bottom: 8px; }
 .tab { border: 0; border-radius: 10px; padding: 9px 6px; background: transparent; color: inherit; font-weight: 900; font-size: 15px; cursor: pointer; }
 .tab.on { background: var(--leaf); color: #fff; }
+.tabs.modes { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); }
+.tabs .tab.on[data-mode="easy"] { background: #4aa3d8; }
 .tabs .tab.on[data-mode="nm"] { background: var(--evil); }
 .tabs .tab.on[data-mode="hard"] { background: #e8742a; }
 .tabs .tab.on[data-mode="causes"] { background: var(--leaf2); }

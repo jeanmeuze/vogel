@@ -180,7 +180,7 @@
         || '<li class="empty">Nog niemand gestorven. Nog niet.</li>';
       return;
     }
-    const prefix = { all: '', hard: 'hard', nm: 'nm' }[boardState.mode];
+    const prefix = { all: '', easy: 'easy', norm: 'norm', hard: 'hard', nm: 'nm' }[boardState.mode];
     const key = prefix + (boardState.view === 'best' ? 'Best' : 'Top');
     const rows = d[key.charAt(0).toLowerCase() + key.slice(1)] || [];
     list.innerHTML = rows.map((r, i) => `
@@ -193,7 +193,7 @@
   async function openBoard(e) {
     if (e) e.stopPropagation();
     if (OG.game.state === 'playing') return;
-    if (!boardState.opened) { boardState.opened = true; boardState.mode = { nightmare: 'nm', hard: 'hard' }[runMode] || 'all'; }
+    if (!boardState.opened) { boardState.opened = true; boardState.mode = { easy: 'easy', normal: 'norm', hard: 'hard', nightmare: 'nm' }[runMode] || 'all'; }
     boardState.data = null;
     board.classList.remove('hidden');
     renderBoard();

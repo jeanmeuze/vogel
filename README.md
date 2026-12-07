@@ -9,7 +9,7 @@ A mobile-first one-thumb flyer game for a costume party. Guests scan a QR code o
 - Tap to flap. Fly between trees and hanging vines (some carry a woven oropendola nest), and catch feathers.
 - Four modes: **🐣 easy**, **normal**, **🔥 hard** and **😈 nightmare**. Players pick one with the buttons on the start screen; a plain tap starts in the mode shown.
 - Score = feathers + trees passed, ×0.5 in easy, ×1.5 in hard and ×2 in nightmare. Every attempt is stored in the database, with its mode and cause of death.
-- 🏆 **Score boards** (button top-right and after each run), visible to everyone: *All games* and *😈 Nightmare*, each with **best per player** and **top 10 ever**, plus *🔥 Hard* and *💀 Causes* (top 10 causes of death).
+- 🏆 **Score boards** (button top-right and after each run), visible to everyone: *All games* (with 🐣/🔥/😈 next to the name), *🐣 Easy*, *Normal*, *🔥 Hard* and *😈 Nightmare*, each with **best per player** and **top 10 ever**, plus *💀 Causes* (top 10 causes of death). The board opens on the mode you just played.
 - **Progressive hints** within a run. The times are in `public/config.js` → `hints`:
   | after | hint |
   | --- | --- |
